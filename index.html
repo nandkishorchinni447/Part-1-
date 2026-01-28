@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Guess Master</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  text-align: center;
+}
+
+button {
+  padding: 12px 20px;
+  margin: 8px;
+  font-size: 16px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: #4f46e5;
+  color: white;
+}
+
+button.locked {
+  background: #9ca3af;
+}
+
+input {
+  padding: 10px;
+  font-size: 16px;
+  width: 70%;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+.home {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.timer.red {
+  color: red;
+  font-weight: bold;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  width: 80%;
+}
+
+.close {
+  float: right;
+  background: red;
+  border-radius: 50%;
+}
+</style>
+</head>
+
+<body>
+<div id="app"></div>
+
+<script>
+/* ================= GLOBAL ================= */
+let username = localStorage.getItem("gm_name") || "";
+let set1Cleared = localStorage.getItem("set1Cleared") === "true";
+
+let secret, lives, time, interval;
+let level = 1;
+let attempts = 0;
+let totalAttempts = 0;
+
+/* ================= HOME ================= */
+function home() {
+  clearInterval(interval);
+  document.body.style.background = "#f1f5f9";
+
+  document.getElementById("app").innerHTML = `
+    <h1>🎯 Guess Master</h1>
+
+    <input id="name" placeholder="Enter your name" value="${username}">
+    <br>
+
+    <button onclick="startSet1()">SET 1</button>
+    <button class="locked">SET 2 🔒</button>
+    <button onclick="friendMode()">FRIEND MODE</button>
+
+    <br><br>
+    <button onclick="instructions()">ℹ Instructions</button>
+  `;
+}
+
+/* ================= INSTRUCTIONS ================= */
+function instructions() {
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="modal">
+      <div class="modal-content">
+        <button class="close" onclick="this.parentElement.parentElement.remove()">✖</button>
+        <h3>SET 1</h3>
+        <p>3 Levels • Timer • Accuracy based win</p>
+        <h3>SET 2</h3>
+        <p>Unlocks after SET 1 • Harder levels</p>
+      </div>
+    </div>
+  `);
+}
+
+/* ================= SET 1 ================= */
+function startSet1() {
+  username = document.getElementById("name").value || "Player";
+  localStorage.setItem("gm_name", username);
+
+  level = 1;
+  totalAttempts = 0;
+  startLevel1();
+}
+
+/* ================= TIMER ================= */
+function startTimer(sec) {
+  time = sec;
+  document.getElementById("time").innerText = time;
+
+  interval = setInterval(() => {
+    time--;
+    const t = document.getElementById("time");
+    t.innerText = time;
+    if (time <= 10) t.classList.add("red");
+    if (time === 0) lose();
+  }, 1000);
+}
+
+/* ================= LEVEL 1 ================= */
+function startLevel1() {
+  clearInterval(interval);
+  level = 1;
+  attempts = 0;
+  lives = 5;
+  secret = rand(0,10);
+
+  document.body.style.background = "#d1fae5";
+
+  document.getElementById("app").innerHTML = `
+    <button class="home" onclick="home()">🏠</button>
+    <h2>SET 1 – LEVEL 1</h2>
+    <p>⏱ <span id="time">30</span></p>
+    <p>❤️ Lives: <span id="lives">${lives}</span></p>
+
+    <input id="guess" type="number" placeholder="0 – 10">
+    <br>
+    <button onclick="check()">Guess</button>
+
+    <p id="msg"></p>
+  `;
+
+  startTimer(30);
+}
+
+/* ================= LEVEL 2 ================= */
+function startLevel2() {
+  clearInterval(interval);
+  level = 2;
+  attempts = 0;
+  lives = 6;
+  secret = rand(1,10);
+
+  document.body.style.background = "#ffffff";
+
+  document.getElementById("app").innerHTML = `
+    <button class="home" onclick="home()">🏠</button>
+    <h2>SET 1 – LEVEL 2</h2>
+    <p>⏱ <span id="time">30</span></p>
+    <p>❤️ Lives: <span id="lives">${lives}</span></p>
+
+    <input id="guess" type="number" placeholder="1 – 10">
+    <br>
+    <button onclick="check()">Guess</button>
+
+    <p id="msg"></p>
+  `;
+
+  levelGuide("LEVEL 3", "Range 1–7 • 3 Lives • No hints • Red background");
+  startTimer(30);
+}
+
+/* ================= LEVEL 3 ================= */
+function startLevel3() {
+  clearInterval(interval);
+  level = 3;
+  attempts = 0;
+  lives = 3;
+  secret = rand(1,7);
+
+  document.body.style.background = "#991b1b";
+  document.body.style.color = "white";
+
+  document.getElementById("app").innerHTML = `
+    <button class="home" onclick="home()">🏠</button>
+    <h2>SET 1 – LEVEL 3</h2>
+    <p>⏱ <span id="time">30</span></p>
+    <p>❤️ Lives: <span id="lives">${lives}</span></p>
+
+    <input id="guess" type="number" placeholder="1 – 7">
+    <br>
+    <button onclick="check()">Guess</button>
+
+    <p id="msg"></p>
+  `;
+
+  startTimer(30);
+}
+
+/* ================= CHECK ================= */
+function check() {
+  const g = Number(document.getElementById("guess").value);
+  if (isNaN(g)) return;
+
+  attempts++;
+  totalAttempts++;
+
+  if (g === secret) win();
+  else {
+    lives--;
+    document.getElementById("lives").innerText = lives;
+    document.getElementById("msg").innerText =
+      g > secret ? "⬇ Lower" : "⬆ Higher";
+    if (lives === 0) lose();
+  }
+}
+
+/* ================= WIN ================= */
+function win() {
+  clearInterval(interval);
+
+  if (level === 1) startLevel2();
+  else if (level === 2) startLevel3();
+  else finishSet1();
+}
+
+/* ================= LOSE ================= */
+function lose() {
+  clearInterval(interval);
+  document.body.style.color = "black";
+  document.getElementById("app").innerHTML = `
+    <h2>❌ Failed</h2>
+    <button onclick="startLevel1()">Restart</button>
+    <button onclick="home()">Home</button>
+  `;
+}
+
+/* ================= FINISH SET 1 ================= */
+function finishSet1() {
+  const accuracy = Math.round((3 / totalAttempts) * 100);
+  set1Cleared = true;
+  localStorage.setItem("set1Cleared", "true");
+
+  let board = JSON.parse(localStorage.getItem("set1Board") || "[]");
+  board.push({ name: username, acc: accuracy });
+  board.sort((a,b)=>b.acc-a.acc);
+  board = board.slice(0,5);
+  localStorage.setItem("set1Board", JSON.stringify(board));
+
+  document.body.style.background = "#fef3c7";
+  document.body.style.color = "black";
+
+  document.getElementById("app").innerHTML = `
+    <h1>🏆 SET 1 COMPLETED</h1>
+    <p>${username} – Accuracy: <b>${accuracy}%</b></p>
+
+    <h3>Leaderboard</h3>
+    ${board.map((p,i)=>`${i+1}. ${p.name} – ${p.acc}%`).join("<br>")}
+
+    <br><br>
+    <button onclick="home()">Home</button>
+  `;
+}
+
+/* ================= GUIDES ================= */
+function levelGuide(title,text) {
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="modal">
+      <div class="modal-content">
+        <button class="close" onclick="this.parentElement.parentElement.remove()">✖</button>
+        <h3>${title}</h3>
+        <p>${text}</p>
+      </div>
+    </div>
+  `);
+}
+
+/* ================= PLACEHOLDER ================= */
+function friendMode() {
+  alert("Friend Mode will be available after full merge (Part 2)");
+}
+
+function rand(min,max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+/* INIT */
+home();
+</script>
+</body>
+</html>
